@@ -1,0 +1,7 @@
+import { MyOrder } from '@/features/my-order';
+import { useI18n } from '@/i18n';
+import { go, goTop } from '@/lib/nav';
+import { Button, C, Card, Col, Icon, KV, Page, Row, T } from '@/ui';
+import { View } from 'react-native';
+function Body() { const i = useI18n(); const { t } = i; return <MyOrder>{(o) => <Page max={560}><Col gap={16} style={{ alignItems: 'center', paddingTop: 28 }}><View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: C.okSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={42} color={C.ok} stroke={3} /></View><T v="h1" center>{t('confirmed.title')}</T><T center color={C.sub}>{t(o.status === 'pending' ? 'confirmed.pending' : 'confirmed.accepted', { shop: o.shopName })}</T></Col><Card><KV k={t('col.order')} v={o.number} /><KV k={t(o.inbound === 'pickup' ? 'ful.pickup' : 'ful.dropoff')} v={`${i.date(o.pickupDate, 'long')} · ${i.slot(o.pickupSlot)}`} /><KV k={t('order.eta_label')} v={`${i.date(o.deliveryDate, 'long')} · ${i.slot(o.deliverySlot)}`} /><KV k={t('checkout.s.payment')} v={t(`pay.${o.payMethod}`)} /><KV strong k={t(o.items.some((x) => x.estimated) ? 'sum.total_est' : 'sum.total')} v={i.money(o.totals.total)} /></Card><Button full icon="truck" title={t('order.track')} onPress={() => go(`/track/${o.id}`)} /><Row gap={10} style={{ justifyContent: 'center' }}><Button kind="secondary" title={t('view_details')} onPress={() => go(`/order/${o.id}`)} /><Button kind="ghost" title={t('back_home')} onPress={() => goTop('/home')} /></Row></Page>}</MyOrder>; }
+export default Body;

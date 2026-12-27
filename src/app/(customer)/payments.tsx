@@ -1,0 +1,18 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { customer } from '@/api';
+import { useDb, useUser } from '@/features/shared';
+import { useI18n } from '@/i18n';
+import { toLatin } from '@/lib/validate';
+import { back } from '@/lib/nav';
+import { Badge, Button, C, Card, confirm, Empty, Grow, Icon, IconButton, Input, Notice, Page, Row, Sheet, T, useRun } from '@/ui';
+export default function Payments() {
+  const { t } = useI18n(); const p = useLocalSearchParams<{ add?: string }>(); const db = useDb(); const me = useUser(); const run = useRun(); const list = db.cards.filter((c) => c.userId === me.id); const [open, setOpen] = useState(p.add === '1'); const [f, setF] = useState({ number: '', expiry: '', holder: '' }); const [err, setErr] = useState<{ number?: string; expiry?: string; holder?: string }>({});
+  const add = async () => { setErr({}); if (!f.holder.trim()) return setErr({ holder: t('v.required') }); const r = await run(() => customer.addCard(f), { ok: 'card.added', onError: (c) => { if (c === 'bad_card') { setErr({ number: t('err.bad_card') }); return true; } if (c === 'bad_expiry') { setErr({ expiry: t('err.bad_expiry') }); return true; } } }); if (r.ok) { setOpen(false); setF({ number: '', expiry: '', holder: '' }); if (p.add === '1') await back('/profile'); } };
+  return <Page load title={t('card.title')} backTo="/profile" max={640} footer={list.length ? <Button full icon="plus" title={t('card.add')} onPress={() => setOpen(true)} /> : undefined}>
+    {list.length ? list.map((c) => <Card key={c.id}><Row gap={12}><Icon name="credit-card" color={C.to} /><Grow><Row><T w={600}>{`${t(`card.${c.brand}`)} \u2066•••• ${c.last4}\u2069`}</T>{c.isDefault && <Badge text={t('default')} />}</Row><T v="c">{`${c.holder} · ${t('card.exp', { e: c.expiry })}`}</T></Grow>{!c.isDefault && <Button small kind="ghost" title={t('make_default')} onPress={() => run(() => customer.setDefaultCard(c.id), { ok: 'saved' })} />}<IconButton icon="trash-2" color={C.sub} label={t('delete')} onPress={async () => { if (await confirm({ title: t('card.delete_q'), ok: t('delete'), danger: true })) await run(() => customer.removeCard(c.id), { ok: 'deleted' }); }} /></Row></Card>) : <Empty art="bag" title={t('card.none')} body={t('card.none_sub')} action={t('card.add')} onAction={() => setOpen(true)} />}
+    <Notice icon="shield-check" text={t('card.safe')} />
+    <Sheet open={open} onClose={() => setOpen(false)} title={t('card.add')} footer={<Button full title={t('card.save')} onPress={add} />}><Notice icon="triangle-alert" text={`${t('demo.tag')}: ${t('demo.card')}`} /><Row wrap><Button small kind="soft" title={t('demo.card_ok')} onPress={() => setF({ number: '4242 4242 4242 4242', expiry: '12/30', holder: me.name })} /><Button small kind="soft" title={t('demo.card_bad')} onPress={() => setF({ number: '4000 0000 0000 0002', expiry: '12/30', holder: me.name })} /></Row>
+      <Input ltr keyboard="number-pad" icon="credit-card" label={t('card.number')} error={err.number} value={f.number} onChange={(x) => setF({ ...f, number: toLatin(x).replace(/\D/g, '').slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ') })} /><Row gap={12} center={false}><View style={{ flex: 1 }}><Input ltr keyboard="number-pad" label={t('card.expiry')} placeholder="MM/YY" error={err.expiry} value={f.expiry} onChange={(x) => { const d = toLatin(x).replace(/\D/g, '').slice(0, 4); setF({ ...f, expiry: d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d }); }} /></View><View style={{ flex: 2 }}><Input label={t('card.holder')} error={err.holder} value={f.holder} onChange={(holder) => setF({ ...f, holder })} /></View></Row></Sheet></Page>;
+}

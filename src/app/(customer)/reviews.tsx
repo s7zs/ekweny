@@ -1,0 +1,8 @@
+import { useDb, useUser } from '@/features/shared';
+import { useI18n } from '@/i18n';
+import { go, goTop } from '@/lib/nav';
+import { Button, C, Card, Col, Empty, Grow, Page, Row, Section, Stars, T } from '@/ui';
+export default function MyReviews() {
+  const i = useI18n(); const { t, loc } = i; const db = useDb(); const me = useUser(); const mine = db.reviews.filter((r) => r.customerId === me.id).sort((a, b) => b.at - a.at); const todo = db.orders.filter((o) => o.customerId === me.id && o.status === 'delivered' && !db.reviews.some((r) => r.orderId === o.id)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
+  return <Page load title={t('review.mine')} backTo="/profile" max={760}>{todo.length > 0 && <Section title={t('review.waiting')}>{todo.map((o) => <Card key={o.id}><Row><Grow><T w={600}>{loc(o.shopName)}</T><T v="c">{`${o.number} · ${i.date(o.createdAt)}`}</T></Grow><Button small kind="soft" icon="star" title={t('review.write')} onPress={() => go(`/review/${o.id}`)} /></Row></Card>)}</Section>}{mine.length > 0 && <Section title={t('review.past')}>{mine.map((r) => <Card key={r.id} label={loc(db.shops.find((s) => s.id === r.shopId)?.name)} onPress={() => go(`/order/${r.orderId}`)}><Col gap={6}><Row between><T w={600}>{loc(db.shops.find((s) => s.id === r.shopId)?.name)}</T><T v="c">{i.date(r.at)}</T></Row><Stars value={r.rating} />{!!r.text && <T v="s">{r.text}</T>}{r.reply && <T v="s" color={C.sub}>{`${t('review.shop_reply')}: ${r.reply.text}`}</T>}</Col></Card>)}</Section>}{!mine.length && !todo.length && <Empty art="shirt" title={t('review.none_mine')} body={t('review.none_mine_sub')} action={t('shops.browse')} onAction={() => goTop('/shops')} />}</Page>;
+}
